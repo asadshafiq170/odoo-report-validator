@@ -1,0 +1,10 @@
+{
+  "report_name": "Tax Summary Q1",
+  "model": "account.tax",
+  "fields": ["tax_rate_pct", "taxable_amount", "tax_amount"],
+  "filters": { "period": "Q1-2026" },
+  "filters_as_domain": [],
+  "validation_type": "aggregated",
+  "aggregate_columns": ["taxable_amount", "tax_amount"],
+  "tolerances": { "taxable_amount": 0.01, "tax_amount": 0.01 }
+}

@@ -1,0 +1,13 @@
+{
+  "report_name": "Sales Summary",
+  "model": "sale.order",
+  "fields": ["name", "partner_id", "date_order", "amount_total", "state"],
+  "filters": {
+    "state": "sale",
+    "date_order": { "from": "2026-01-01", "to": "2026-03-31" }
+  },
+  "filters_as_domain": [["state", "=", "sale"]],
+  "validation_type": "exact_match",
+  "key_columns": ["name"],
+  "tolerances": { "amount_total": 0.01 }
+}

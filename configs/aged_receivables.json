@@ -1,0 +1,10 @@
+{
+  "report_name": "Aged Receivables",
+  "model": "account.move.line",
+  "fields": ["partner_id", "age_bucket", "amount_due"],
+  "filters": { "account_type": "receivable" },
+  "filters_as_domain": [["account_type", "=", "receivable"]],
+  "validation_type": "exact_match",
+  "key_columns": ["partner_id", "age_bucket"],
+  "tolerances": { "amount_due": 0.01 }
+}

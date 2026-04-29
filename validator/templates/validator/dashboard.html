@@ -1,0 +1,433 @@
+{% extends "validator/base.html" %}
+
+{% block title %}Dashboard — Odoo Report Validator{% endblock %}
+
+{% block extra_head %}
+<style>
+.totals-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  margin-bottom: 48px;
+}
+.totals-bar .total {
+  padding: 24px 28px;
+  border-right: 1px solid var(--line);
+}
+.totals-bar .total:last-child { border-right: none; }
+.totals-bar .label {
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--ink-3);
+  margin-bottom: 6px;
+}
+.totals-bar .value {
+  font-family: var(--serif);
+  font-size: 36px;
+  font-weight: 400;
+  line-height: 1;
+}
+.totals-bar .value.good { color: var(--good); }
+.totals-bar .value.bad { color: var(--bad); }
+@media (max-width: 720px) {
+  .totals-bar { grid-template-columns: repeat(2, 1fr); }
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 32px;
+  align-items: start;
+}
+@media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 28px;
+}
+.card h2 {
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 24px;
+  margin-bottom: 4px;
+  letter-spacing: -0.01em;
+}
+.card .card-sub {
+  font-size: 13px;
+  color: var(--ink-3);
+  margin-bottom: 24px;
+}
+
+/* Config list */
+.config-list { display: flex; flex-direction: column; gap: 1px; background: var(--line); border: 1px solid var(--line); }
+.config-row {
+  background: var(--bg);
+  padding: 16px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.config-row:hover { background: var(--surface-2); }
+.config-row.selected {
+  background: var(--surface-2);
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+.config-row .config-name {
+  font-family: var(--serif);
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  margin-bottom: 4px;
+}
+.config-row .config-meta {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-3);
+  letter-spacing: 0.04em;
+}
+.config-row .config-meta .key { color: var(--accent-2); }
+.config-row .config-actions { display: flex; gap: 8px; }
+
+/* Mode picker */
+.mode-picker {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  margin-bottom: 24px;
+}
+.mode-btn {
+  background: var(--bg);
+  padding: 14px 12px;
+  cursor: pointer;
+  text-align: center;
+  transition: background 0.2s;
+  border: none;
+  color: var(--ink-2);
+  font-family: var(--sans);
+}
+.mode-btn:hover { background: var(--surface-2); }
+.mode-btn.active {
+  background: var(--surface-2);
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.mode-btn .mode-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  margin-bottom: 4px;
+  display: block;
+}
+.mode-btn .mode-name {
+  font-family: var(--serif);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.mode-pane { display: none; }
+.mode-pane.active { display: block; }
+.mode-help {
+  font-size: 12px;
+  color: var(--ink-3);
+  margin-bottom: 12px;
+  font-style: italic;
+}
+
+/* Run history table */
+.run-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+.run-row {
+  background: var(--bg);
+  padding: 14px 20px;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 16px;
+  align-items: center;
+  text-decoration: none;
+  color: var(--ink);
+  transition: background 0.2s;
+}
+.run-row:hover { background: var(--surface-2); }
+.run-row .run-name {
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.run-row .run-meta {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--ink-3);
+  letter-spacing: 0.05em;
+  margin-top: 2px;
+}
+.run-row .run-stats {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-2);
+}
+
+.empty {
+  padding: 32px;
+  text-align: center;
+  color: var(--ink-3);
+  font-style: italic;
+  font-size: 14px;
+  border: 1px dashed var(--line-2);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+
+  <div class="page-header">
+    <div>
+      <h1>Validation <em>dashboard</em></h1>
+      <p class="subtitle">Pick a report, choose a mode, run validation. Watch each step execute live.</p>
+    </div>
+  </div>
+
+  <!-- Totals -->
+  <div class="totals-bar">
+    <div class="total">
+      <div class="label">Reports configured</div>
+      <div class="value">{{ totals.configs }}</div>
+    </div>
+    <div class="total">
+      <div class="label">Total runs</div>
+      <div class="value">{{ totals.runs }}</div>
+    </div>
+    <div class="total">
+      <div class="label">Passed</div>
+      <div class="value good">{{ totals.passed }}</div>
+    </div>
+    <div class="total">
+      <div class="label">Failed</div>
+      <div class="value bad">{{ totals.failed }}</div>
+    </div>
+  </div>
+
+  <!-- Two-column layout: Configs (left) + Run panel (right) -->
+  <div class="layout">
+
+    <!-- LEFT: Configs -->
+    <div class="card">
+      <h2>Reports</h2>
+      <div class="card-sub">Each report is described by a JSON config. Select one to run validation.</div>
+      <div class="config-list" id="configList">
+        {% for c in configs %}
+        <div class="config-row" data-key="{{ c.key }}" data-name="{{ c.name }}">
+          <div>
+            <div class="config-name">{{ c.name }}</div>
+            <div class="config-meta">
+              <span class="key">{{ c.key }}.json</span>
+              &nbsp;·&nbsp; model: {{ c.model }}
+              &nbsp;·&nbsp; type: {{ c.validation_type }}
+            </div>
+          </div>
+          <div class="config-actions">
+            <a class="btn small ghost" href="{% url 'sample_csv' c.key %}" title="Download a sample CSV report" onclick="event.stopPropagation();">Sample CSV</a>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- RIGHT: Mode + Run -->
+    <div class="card">
+      <h2>Run validation</h2>
+      <div class="card-sub">Three modes — toggleable. Click a mode below.</div>
+
+      <div class="mode-picker" id="modePicker">
+        <button class="mode-btn active" data-mode="mock" type="button">
+          <span class="mode-label">01</span>
+          <span class="mode-name">Mock data</span>
+        </button>
+        <button class="mode-btn" data-mode="upload" type="button">
+          <span class="mode-label">02</span>
+          <span class="mode-name">CSV upload</span>
+        </button>
+        <button class="mode-btn" data-mode="live" type="button">
+          <span class="mode-label">03</span>
+          <span class="mode-name">Live Odoo</span>
+        </button>
+      </div>
+
+      <div class="field">
+        <label>Selected report</label>
+        <input type="text" id="selectedReport" readonly placeholder="Click a report on the left…">
+      </div>
+
+      <!-- Mock pane -->
+      <div class="mode-pane active" data-pane="mock">
+        <p class="mode-help">Generates a realistic report + Odoo dataset (with a few seeded discrepancies) and runs the full pipeline.</p>
+      </div>
+
+      <!-- Upload pane -->
+      <div class="mode-pane" data-pane="upload">
+        <p class="mode-help">Upload a CSV that represents the downloaded Odoo report. Compared against a mock source-of-truth.</p>
+        <div class="field">
+          <label>Report CSV</label>
+          <input type="file" id="reportCsv" accept=".csv">
+        </div>
+      </div>
+
+      <!-- Live pane -->
+      <div class="mode-pane" data-pane="live">
+        <p class="mode-help">Connects to a real Odoo instance via XML-RPC. Credentials are used in-memory only — never stored.</p>
+        <div class="field"><label>Odoo URL</label><input type="text" id="odooUrl" placeholder="https://your-odoo.example.com"></div>
+        <div class="field"><label>Database</label><input type="text" id="odooDb" placeholder="db_name"></div>
+        <div class="field"><label>Username</label><input type="text" id="odooUser" placeholder="user@example.com"></div>
+        <div class="field"><label>Password / API key</label><input type="password" id="odooPassword"></div>
+      </div>
+
+      <button class="btn primary" id="runBtn" disabled style="width: 100%; justify-content: center; padding: 14px;">
+        Run validation →
+      </button>
+
+      <div id="runError" style="display:none; margin-top:12px; padding:10px 14px; background:rgba(255,107,107,0.1); border:1px solid rgba(255,107,107,0.3); color:var(--bad); font-size:13px; font-family:var(--mono);"></div>
+    </div>
+  </div>
+
+  <!-- BELOW: Run history -->
+  <div style="margin-top: 64px;">
+    <div class="page-header" style="border-bottom: none; margin-bottom: 20px;">
+      <div>
+        <div class="section-title">RUN HISTORY</div>
+        <h1 style="font-size: 32px;">Recent <em>validations</em></h1>
+      </div>
+    </div>
+
+    {% if runs %}
+    <div class="run-list">
+      {% for r in runs %}
+      <a class="run-row" href="{% url 'run_detail' r.id %}">
+        <div>
+          <div class="run-name">{{ r.report_name }}</div>
+          <div class="run-meta">
+            #{{ r.id }} · {{ r.get_mode_display }} · {{ r.started_at|date:"Y-m-d H:i:s" }}
+            {% if r.duration_ms %}· {{ r.duration_ms }} ms{% endif %}
+          </div>
+        </div>
+        <div class="run-stats">
+          {% if r.rows_compared %}{{ r.rows_compared }} rows{% endif %}
+          {% if r.mismatches %}· <span style="color:var(--bad)">{{ r.mismatches }} mismatch</span>{% endif %}
+        </div>
+        <div>
+          {% if r.status == "pass" %}<span class="pill pass"><span class="dot"></span>PASS</span>
+          {% elif r.status == "fail" %}<span class="pill fail"><span class="dot"></span>FAIL</span>
+          {% elif r.status == "running" %}<span class="pill running"><span class="dot pulse"></span>RUNNING</span>
+          {% elif r.status == "error" %}<span class="pill error"><span class="dot"></span>ERROR</span>
+          {% else %}<span class="pill pending"><span class="dot"></span>{{ r.status|upper }}</span>{% endif %}
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty">No validation runs yet — pick a report and run one above.</div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+  let selectedKey = null;
+  let selectedName = null;
+  let selectedMode = "mock";
+
+  const configRows = document.querySelectorAll(".config-row");
+  const selectedInput = document.getElementById("selectedReport");
+  const runBtn = document.getElementById("runBtn");
+  const runError = document.getElementById("runError");
+  const modeBtns = document.querySelectorAll(".mode-btn");
+  const panes = document.querySelectorAll(".mode-pane");
+
+  function updateRunBtn() {
+    runBtn.disabled = !selectedKey;
+  }
+
+  configRows.forEach(row => {
+    row.addEventListener("click", () => {
+      configRows.forEach(r => r.classList.remove("selected"));
+      row.classList.add("selected");
+      selectedKey = row.dataset.key;
+      selectedName = row.dataset.name;
+      selectedInput.value = selectedName;
+      updateRunBtn();
+    });
+  });
+
+  modeBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      modeBtns.forEach(b => b.classList.remove("active"));
+      panes.forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      selectedMode = btn.dataset.mode;
+      document.querySelector(`.mode-pane[data-pane="${selectedMode}"]`).classList.add("active");
+    });
+  });
+
+  runBtn.addEventListener("click", async () => {
+    runError.style.display = "none";
+    if (!selectedKey) return;
+
+    const fd = new FormData();
+    fd.append("config_key", selectedKey);
+    fd.append("mode", selectedMode);
+
+    if (selectedMode === "upload") {
+      const f = document.getElementById("reportCsv").files[0];
+      if (!f) {
+        runError.textContent = "Please select a CSV file first.";
+        runError.style.display = "block";
+        return;
+      }
+      fd.append("report_csv", f);
+    }
+    if (selectedMode === "live") {
+      fd.append("odoo_url", document.getElementById("odooUrl").value);
+      fd.append("odoo_db", document.getElementById("odooDb").value);
+      fd.append("odoo_user", document.getElementById("odooUser").value);
+      fd.append("odoo_password", document.getElementById("odooPassword").value);
+    }
+
+    runBtn.disabled = true;
+    runBtn.textContent = "Starting…";
+
+    try {
+      const res = await fetch("{% url 'run_create' %}", { method: "POST", body: fd });
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(text || "Request failed");
+      }
+      const data = await res.json();
+      window.location.href = data.redirect;
+    } catch (e) {
+      runError.textContent = "Error: " + e.message;
+      runError.style.display = "block";
+      runBtn.disabled = false;
+      runBtn.textContent = "Run validation →";
+    }
+  });
+})();
+</script>
+{% endblock %}

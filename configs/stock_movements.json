@@ -1,0 +1,10 @@
+{
+  "report_name": "Stock Movements",
+  "model": "stock.move",
+  "fields": ["name", "product_id", "qty", "src", "dest", "date"],
+  "filters": {},
+  "filters_as_domain": [],
+  "validation_type": "exact_match",
+  "key_columns": ["name"],
+  "tolerances": {}
+}

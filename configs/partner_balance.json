@@ -1,0 +1,10 @@
+{
+  "report_name": "Partner Balance",
+  "model": "res.partner",
+  "fields": ["partner_id", "debit", "credit", "balance"],
+  "filters": {},
+  "filters_as_domain": [],
+  "validation_type": "exact_match",
+  "key_columns": ["partner_id"],
+  "tolerances": { "debit": 0.01, "credit": 0.01, "balance": 0.01 }
+}
